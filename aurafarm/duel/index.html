@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aura Duels — 30 s</title>
+<meta name="robots" content="noindex">
+<meta name="apple-itunes-app" content="app-id=6838986605">
+<meta property="og:title" content="Aura Duels">
+<meta property="og:description" content="30 s ⚔️">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://loutchau.dev/aurafarm/duel/">
+<meta property="og:image" content="https://loutchau.dev/aurafarm/duel/apercu.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<!-- Tout est ici, sans requête vers un tiers. Le défi est après le # de l'adresse : le navigateur ne l'envoie pas au site. -->
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100svh; display: grid; place-items: center; padding: 24px 16px; background: #140f24; color: #f2eeff;
+       font: 700 16px/1.5 ui-monospace, Menlo, monospace; text-align: center; -webkit-text-size-adjust: 100%; }
+main { width: 100%; max-width: 420px; }
+img { image-rendering: pixelated; }
+.logo { width: 288px; max-width: 80%; height: auto; }
+.card { background: #2a2140; border: 3px solid #0b0814; box-shadow: 0 4px 0 #0b0814; padding: 20px 16px; margin: 8px 0 20px; }
+.persos { display: flex; justify-content: space-around; align-items: end; margin-bottom: 12px; }
+.persos img { width: 116px; height: auto; }
+.persos img:last-child { transform: scaleX(-1); }
+.persos span { color: #ff5c8a; font-size: 24px; align-self: center; }
+h1 { font-size: 20px; line-height: 1.35; margin: 0 0 8px; }
+#nom { color: #ff8a7a; }
+#score { color: #ffcc33; font-size: 34px; line-height: 1.2; margin: 0 0 8px; }
+p { margin: 0 0 8px; }
+.bouton { display: block; padding: 14px; margin-bottom: 14px; color: #0b0814; background: #ffcc33; border: 3px solid #0b0814;
+          box-shadow: 0 4px 0 #0b0814; text-decoration: none; font-size: 17px; }
+.bouton.second { background: #5ce1e6; }
+.bouton:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.note, footer { color: #b3a9d6; font-size: 13px; }
+footer { margin-top: 24px; }
+footer a { color: inherit; }
+[hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+<img class="logo" src="logo.png" alt="Aura Duels">
+<div class="card">
+    <div class="persos" aria-hidden="true"><img src="hero.png" alt=""><span>VS</span><img src="rival.png" alt=""></div>
+    <h1><span id="nom"></span> <span id="titre">Un ami te défie !</span></h1>
+    <p id="score" hidden></p>
+    <p id="regle">30 secondes, les mêmes épreuves : fais plus de points que son fantôme.</p>
+</div>
+<a class="bouton" id="store" href="https://apps.apple.com/app/id6838986605">Télécharger sur l'App Store</a>
+<a class="bouton second" id="ouvrir" href="auraduels://duel" hidden>J'ai déjà le jeu : ouvrir le défi</a>
+<p class="note" id="note">Gratuit, sur iPhone. Une fois le jeu installé, touche à nouveau le lien reçu pour ouvrir le défi.</p>
+<footer><a href="/aurafarm/confidentialite/" id="conf">Confidentialité</a></footer>
+</main>
+<script>
+"use strict";
+// Mêmes listes et même format que Challenge.swift : on ajoute à la fin, on ne réordonne jamais.
+const TEXTES = {
+    fr: { prenoms: ["Enzo", "Lola", "Bastien", "Inès", "Nathan", "Chloé", "Yanis", "Manon", "Sacha", "Léa", "Adam", "Zoé"],
+          titres: ["la Légende", "la Flosseuse", "le Mewer", "la Dabeuse"], defie: "te défie !" },
+    en: { prenoms: ["Enzo", "Lola", "Bastien", "Ines", "Nathan", "Chloe", "Yanis", "Manon", "Sacha", "Lea", "Adam", "Zoe"], titres: ["the Legend", "the Flosser", "the Mewer", "the Dabber"], defie: "challenges you!",
+          titre: "A friend challenges you!", regle: "30 seconds, same trials: outscore their ghost.", store: "Download on the App Store",
+          ouvrir: "I have the game: open the challenge", conf: "Privacy",
+          note: "Free, for iPhone. Once the game is installed, tap the link you received again to open the challenge.",
+          abime: "This challenge link is incomplete. Ask your friend to send it again." },
+};
+TEXTES.fr.abime = "Ce lien de défi est incomplet. Demande à ton ami de te le renvoyer.";
+const langue = (navigator.language || "fr").toLowerCase().startsWith("fr") ? "fr" : "en";
+const t = TEXTES[langue];
+const el = id => document.getElementById(id);
+document.documentElement.lang = langue;
+for (const id of ["titre", "regle", "store", "ouvrir", "conf", "note"]) if (t[id]) el(id).textContent = t[id];
+
+function lire(code) {
+    try {
+        const o = Uint8Array.from(atob(code.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+        if (o[0] > 1) return { futur: true };            // version plus récente : le jeu saura quoi dire
+        if (o[0] !== 1 || o.length !== 113) return null;
+        let h = 2166136261;
+        for (const b of o.subarray(0, 109)) h = Math.imul(h ^ b, 16777619) >>> 0;
+        const v = new DataView(o.buffer);
+        if (h !== v.getUint32(109)) return null;
+        const prenom = t.prenoms[o[5]], titre = t.titres[o[6]];
+        if (!prenom || !titre) return { futur: true };
+        return { nom: `${prenom} ${titre} ${o[7]}`, score: v.getUint32(41) };
+    } catch { return null; }
+}
+
+function afficher() {
+    const code = location.hash.slice(1);
+    const d = code ? lire(code) : null;
+    el("nom").textContent = d?.nom ?? "";
+    el("titre").textContent = d?.nom ? t.defie : (t.titre ?? "Un ami te défie !");
+    el("score").hidden = !d?.nom;
+    el("score").textContent = d?.nom ? d.score.toLocaleString(langue) + " pts" : "";
+    if (code && !d) el("regle").textContent = t.abime;
+    el("ouvrir").hidden = !d;
+    if (d) el("ouvrir").href = "auraduels://duel#" + code;
+}
+addEventListener("hashchange", () => location.reload());
+afficher();
+</script>
+</body>
+</html>
