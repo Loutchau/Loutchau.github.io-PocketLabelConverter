@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["Q96SH34AM2.dev.loutchau.aurafarm"],
+        "components": [
+          { "/": "/aurafarm/duel", "comment": "Défi entre amis d'Aura Duels" },
+          { "/": "/aurafarm/duel/*", "comment": "Défi entre amis d'Aura Duels" }
+        ]
+      }
+    ]
+  }
+}
